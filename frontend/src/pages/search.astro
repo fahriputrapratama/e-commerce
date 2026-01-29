@@ -1,0 +1,75 @@
+---
+import WebLayout from "../layouts/WebLayout.astro";
+
+// 1. Ambil keyword dari URL (contoh: ?q=apel)
+const q = Astro.url.searchParams.get('q') || "";
+
+let products = [];
+let errorMsg = "";
+
+// 2. Fetch ke Backend dengan parameter q
+try {
+  const resp = await fetch(`http://localhost:3000/products?q=${q}`);
+  if (resp.ok) {
+    products = await resp.json();
+  } else {
+    errorMsg = "Gagal mengambil data.";
+  }
+} catch (err) {
+  errorMsg = "Backend tidak terhubung.";
+}
+
+// Helper Rupiah
+const formatRupiah = (angka) => {
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(angka);
+};
+---
+
+<WebLayout title={`Pencarian: ${q}`}>
+  <div class="container mx-auto px-6 py-12">
+    
+    <div class="mb-8">
+      <h1 class="text-3xl font-black text-gray-900">
+        Hasil Pencarian: "<span class="text-green-600">{q}</span>"
+      </h1>
+      <p class="text-gray-500 mt-2">
+        Ditemukan {products.length} produk.
+      </p>
+    </div>
+
+    {products.length === 0 && (
+      <div class="text-center py-20 bg-gray-50 rounded-3xl border border-gray-100">
+        <div class="text-6xl mb-4">🔍</div>
+        <h3 class="text-xl font-bold text-gray-700">Oops, produk tidak ditemukan.</h3>
+        <p class="text-gray-500 mb-6">Coba kata kunci lain seperti "Sabun", "Sayur", atau "Susu".</p>
+        <a href="/" class="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700">Kembali ke Home</a>
+      </div>
+    )}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      {products.map((prod: any) => (
+        <a href={`/product/${prod.id}`} class="group bg-white rounded-3xl p-4 border border-gray-100 shadow-sm hover:shadow-2xl hover:shadow-green-100 hover:-translate-y-2 transition-all duration-300 flex flex-col">
+            <div class="relative rounded-2xl overflow-hidden aspect-square mb-4 bg-gray-100">
+              <img 
+                src={prod.image ? prod.image : `https://picsum.photos/seed/${prod.id}/400/400`}
+                alt={prod.name} 
+                class="w-full h-full object-cover mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                onError={(e) => { e.target.src = `https://picsum.photos/seed/${prod.id}/400/400`; }} 
+              />
+            </div>
+            <div class="mt-auto">
+              <h3 class="text-lg font-bold text-gray-900 leading-tight mb-2 group-hover:text-green-600 transition-colors line-clamp-2">
+                {prod.name}
+              </h3>
+              <div class="flex items-center justify-between mt-2">
+                <span class="text-xl font-black text-green-600">
+                  {formatRupiah(prod.price)}
+                </span>
+              </div>
+            </div>
+        </a>
+      ))}
+    </div>
+
+  </div>
+</WebLayout>

@@ -1,0 +1,195 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Dashboard Analytics">
+    <div class="space-y-12 py-8">
+        <div>
+            <h1 class="text-3xl font-black text-gray-900 tracking-tight">Advanced Analytics</h1>
+            <p class="text-gray-500 text-sm">Laporan performa mendalam GenExMart.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl border shadow-sm">
+            <h3 class="font-bold text-gray-800 mb-4">1. Produk Paling Banyak Dibeli (2025)</h3>
+            <div id="q1-list" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-widest">2. Customer Paling Banyak Order</p>
+                <h3 id="top-cust-order" class="text-xl font-black text-gray-900 mt-2">...</h3>
+                <p id="top-cust-order-val" class="text-indigo-600 font-bold text-sm">...</p>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-widest">3. Nilai Transaksi Terbesar</p>
+                <h3 id="top-cust-value" class="text-xl font-black text-gray-900 mt-2">...</h3>
+                <p id="top-cust-value-val" class="text-green-600 font-bold text-sm">...</p>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border shadow-sm">
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-widest">4. Jumlah Item Terbanyak</p>
+                <h3 id="top-cust-items" class="text-xl font-black text-gray-900 mt-2">...</h3>
+                <p id="top-cust-items-val" class="text-amber-600 font-bold text-sm">...</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border shadow-sm overflow-hidden">
+            <div class="p-6 border-b"><h3 class="font-bold">5. 10 Produk Terlaris</h3></div>
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 text-[10px] font-bold uppercase text-gray-400">
+                    <tr><th class="px-6 py-4">Produk</th><th class="px-6 py-4 text-right">Terjual</th></tr>
+                </thead>
+                <tbody id="top-products-body" class="divide-y text-sm"></tbody>
+            </table>
+        </div>
+
+        <div class="space-y-6">
+            <h3 class="font-bold text-gray-800">Laporan Bulanan Per Produk</h3>
+            <div class="overflow-x-auto bg-white border rounded-3xl p-4">
+                <p class="text-xs font-bold mb-3">6. Profit Bulanan (IDR)</p>
+                <table id="table-q6" class="w-full text-[10px] border-collapse min-w-[800px]"></table>
+            </div>
+            <div class="overflow-x-auto bg-white border rounded-3xl p-4">
+                <p class="text-xs font-bold mb-3">7. Penjualan Bulanan (Qty)</p>
+                <table id="table-q7" class="w-full text-[10px] border-collapse min-w-[800px]"></table>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <h3 class="font-bold text-gray-800">Laporan Bulanan Per Customer</h3>
+            <div class="overflow-x-auto bg-white border rounded-3xl p-4">
+                <p class="text-xs font-bold mb-3">8. Jumlah Order Bulanan</p>
+                <table id="table-q8" class="w-full text-[10px] border-collapse min-w-[800px]"></table>
+            </div>
+            <div class="overflow-x-auto bg-white border rounded-3xl p-4">
+                <p class="text-xs font-bold mb-3">9. Nominal Transaksi Bulanan (IDR)</p>
+                <table id="table-q9" class="w-full text-[10px] border-collapse min-w-[800px]"></table>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border shadow-sm overflow-hidden">
+            <div class="p-6 border-b">
+                <h3 class="font-bold text-gray-800">10. Layanan Bulanan Per Kasir (2025)</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[1000px]">
+                    <thead class="bg-gray-50 text-[10px] font-bold uppercase text-gray-400 border-b">
+                        <tr>
+                            <th class="px-4 py-4 sticky left-0 bg-gray-50 z-10">Email Kasir</th>
+                            <th class="px-2 py-4">Jan</th>
+                            <th class="px-2 py-4">Feb</th>
+                            <th class="px-2 py-4">Mar</th>
+                            <th class="px-2 py-4">Apr</th>
+                            <th class="px-2 py-4">Mei</th>
+                            <th class="px-2 py-4">Jun</th>
+                            <th class="px-2 py-4">Jul</th>
+                            <th class="px-2 py-4">Agu</th>
+                            <th class="px-2 py-4">Sep</th>
+                            <th class="px-2 py-4">Okt</th>
+                            <th class="px-2 py-4">Nov</th>
+                            <th class="px-2 py-4">Des</th>
+                            <th class="px-4 py-4 font-black text-indigo-600 bg-indigo-50">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cashier-body" class="divide-y text-[11px]"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</AdminLayout>
+
+<script is:inline>
+    const idr = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
+    const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+    function buildTable(data, targetId, isCurrency = false) {
+        const el = document.getElementById(targetId);
+        if(!data || !data.length) {
+            el.innerHTML = "<tr><td class='p-4 text-gray-400'>Data tidak tersedia</td></tr>";
+            return;
+        }
+        let html = `<thead><tr class="bg-gray-50 text-gray-400 border-b"><th class="p-2 text-left">Nama</th>${months.map(m => `<th class="p-2 text-center">${m.substring(0,3)}</th>`).join('')}</tr></thead><tbody>`;
+        data.forEach(row => {
+            const firstKey = Object.keys(row)[0];
+            html += `<tr class="border-b hover:bg-gray-50"><td class="p-2 font-bold text-gray-700">${row[firstKey]}</td>`;
+            months.forEach(m => {
+                const val = row[m] || 0;
+                html += `<td class="p-2 text-center">${isCurrency ? idr(val) : val}</td>`;
+            });
+            html += `</tr>`;
+        });
+        el.innerHTML = html + "</tbody>";
+    }
+
+    async function fetchAll() {
+        const token = localStorage.getItem('token');
+        try {
+            const res = await fetch("http://localhost:3000/admin/analytics", { 
+                headers: { 'Authorization': `Bearer ${token}` } 
+            });
+            const d = await res.json();
+
+            // 1. Produk Paling Banyak Dibeli
+            document.getElementById('q1-list').innerHTML = d.q1.map(p => `
+                <div class="p-4 bg-gray-50 rounded-2xl border text-center">
+                    <p class="text-[9px] text-gray-500 uppercase font-bold truncate">${p.PRODUCT_NAME}</p>
+                    <p class="font-black text-lg text-indigo-600">${p.TOTAL_JUMLAH}</p>
+                </div>
+            `).join('');
+            
+            // 2, 3, 4 (Highlights)
+            if(d.q2.length) { 
+                document.getElementById('top-cust-order').innerText = d.q2[0].cust_name; 
+                document.getElementById('top-cust-order-val').innerText = d.q2[0].total_order + " Transaksi"; 
+            }
+            if(d.q3.length) { 
+                document.getElementById('top-cust-value').innerText = d.q3[0].cust_name; 
+                document.getElementById('top-cust-value-val').innerText = idr(d.q3[0].total_nilai_order); 
+            }
+            if(d.q4.length) { 
+                document.getElementById('top-cust-items').innerText = d.q4[0].cust_name; 
+                document.getElementById('top-cust-items-val').innerText = d.q4[0].total_item + " Items"; 
+            }
+
+            // 5. 10 Produk Terlaris
+            document.getElementById('top-products-body').innerHTML = d.q5.map(p => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 font-bold text-gray-700">${p.PRODUCT_NAME}</td>
+                    <td class="px-6 py-4 text-right text-indigo-600 font-black">${p.total_terjual} Pcs</td>
+                </tr>
+            `).join('');
+
+            // 6, 7, 8, 9 (Tabel Bulanan)
+            buildTable(d.q6, 'table-q6', true);
+            buildTable(d.q7, 'table-q7');
+            buildTable(d.q8, 'table-q8');
+            buildTable(d.q9, 'table-q9', true);
+
+            // 10. Layanan Per Kasir (Jan-Des)
+            document.getElementById('cashier-body').innerHTML = d.q10.map(c => {
+                const total = months.reduce((acc, m) => acc + (parseInt(c[m]) || 0), 0);
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 font-bold text-gray-700 sticky left-0 bg-white border-r">${c.EMAIL}</td>
+                        <td class="px-2 py-3 text-center">${c.Januari || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Februari || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Maret || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.April || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Mei || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Juni || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Juli || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Agustus || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.September || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Oktober || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.November || 0}</td>
+                        <td class="px-2 py-3 text-center">${c.Desember || 0}</td>
+                        <td class="px-4 py-3 text-center font-black text-indigo-600 bg-indigo-50/30">${total}</td>
+                    </tr>
+                `;
+            }).join('');
+
+        } catch (e) { 
+            console.error("Error loading analytics:", e); 
+        }
+    }
+    fetchAll();
+</script>

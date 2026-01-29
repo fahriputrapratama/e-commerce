@@ -1,0 +1,188 @@
+---
+import WebLayout from "../layouts/WebLayout.astro";
+---
+
+<WebLayout title="Keranjang Belanja - GenExMart">
+  <div class="bg-gray-50 min-h-screen py-12">
+    <div class="container mx-auto px-4">
+      
+      <h1 class="text-3xl font-black text-gray-900 mb-8 flex items-center gap-3">
+        <span class="text-green-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+        </span>
+        Keranjang Belanja
+      </h1>
+
+      <div class="flex flex-col lg:flex-row gap-8">
+        
+        <div class="flex-1">
+          <div id="cart-items-container" class="space-y-4">
+            <div class="bg-white p-8 rounded-2xl shadow-sm text-center">
+                <p class="text-gray-500">Memuat keranjang...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:w-96">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 sticky top-24">
+                <h3 class="text-lg font-bold text-gray-900 mb-6 pb-4 border-b border-gray-100">Ringkasan Pesanan</h3>
+                
+                <div class="flex justify-between mb-4 text-gray-600">
+                    <span>Total Item</span>
+                    <span id="summary-count">0 barang</span>
+                </div>
+                
+                <div class="flex justify-between mb-6 text-xl font-black text-gray-900">
+                    <span>Total Harga</span>
+                    <span id="summary-total" class="text-green-600">Rp 0</span>
+                </div>
+
+                <button 
+                    id="checkout-btn"
+                    onclick="handleCheckout()" 
+                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-green-200 transition-all active:scale-95 mb-3"
+                >
+                    Checkout Sekarang
+                </button>
+                
+                <a href="/" class="block text-center text-sm font-bold text-gray-400 hover:text-green-600 transition-colors">
+                    Lanjut Belanja
+                </a>
+            </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</WebLayout>
+
+<script is:inline>
+    const formatRupiah = (angka) => {
+        return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(angka);
+    };
+
+    async function renderCart() {
+        const container = document.getElementById('cart-items-container');
+        const summaryCount = document.getElementById('summary-count');
+        const summaryTotal = document.getElementById('summary-total');
+        
+        // 1. Ambil Token
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            // 2. Fetch Data dari Database
+            const response = await fetch('http://localhost:3000/cart', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const cart = await response.json();
+
+            // Cek Kosong
+            if (cart.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-gray-500">Keranjang kosong di database.</div>`;
+                summaryCount.innerText = "0 barang";
+                summaryTotal.innerText = "Rp 0";
+                return;
+            }
+
+            // Hitung Total & Render
+            let totalQty = 0;
+            let totalPrice = 0;
+            let html = '';
+
+            cart.forEach((item) => {
+                totalQty += item.quantity;
+                totalPrice += item.price * item.quantity;
+                
+                // Perhatikan: item.image, item.name, item.price datang dari JOIN database
+                const imgSrc = item.image ? item.image : `https://picsum.photos/seed/${item.product_id}/200/200`;
+
+                html += `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-6 mb-4">
+                        <div class="w-20 h-20 bg-gray-50 rounded-xl overflow-hidden">
+                            <img src="${imgSrc}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-gray-900">${item.name}</h3>
+                            <p class="text-green-600 font-bold">${formatRupiah(item.price)}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                             <button onclick="updateQty(${item.cart_id}, ${item.quantity - 1})" class="w-8 h-8 rounded-full bg-gray-100">-</button>
+                            <span class="font-bold">${item.quantity}</span>
+                            <button onclick="updateQty(${item.cart_id}, ${item.quantity + 1})" class="w-8 h-8 rounded-full bg-green-100">+</button>
+                        </div>
+                        <button onclick="removeItem(${item.cart_id})" class="text-red-500 p-2">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            summaryCount.innerText = `${totalQty} barang`;
+            summaryTotal.innerText = formatRupiah(totalPrice);
+
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = "Gagal memuat keranjang.";
+        }
+    }
+
+    // Fungsi Update (Hit API PUT)
+    window.updateQty = async (cartId, newQty) => {
+        if (newQty < 1) return; // Minimal 1
+        const token = localStorage.getItem('token');
+        
+        await fetch(`http://localhost:3000/cart/${cartId}`, {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ quantity: newQty })
+        });
+        renderCart(); // Refresh
+    };
+
+    // Fungsi Hapus (Hit API DELETE)
+    window.removeItem = async (cartId) => {
+        if(!confirm("Hapus item ini?")) return;
+        const token = localStorage.getItem('token');
+
+        await fetch(`http://localhost:3000/cart/${cartId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        renderCart(); // Refresh
+    };
+
+    renderCart();
+
+    // ... kode renderCart sebelumnya ...
+
+    // FUNGSI CHECKOUT
+    // FUNGSI CHECKOUT DI CART.ASTRO
+    window.handleCheckout = () => {
+        // 1. Cek apakah user login
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert("Silakan login dulu.");
+            window.location.href = '/login';
+            return;
+        }
+
+        // 2. Cek apakah keranjang kosong
+        // (Kita cek teks di ringkasan, atau bisa cek elemen HTML container)
+        const summaryCount = document.getElementById('summary-count');
+        if(summaryCount && summaryCount.innerText === "0 barang") {
+             return alert("Keranjang masih kosong!");
+        }
+
+        // 3. JANGAN PANGGIL API DULU, TAPI PINDAH KE HALAMAN CHECKOUT
+        // Inilah yang membuat dia masuk ke halaman review alamat dulu
+        window.location.href = '/checkout';
+    };
+</script>

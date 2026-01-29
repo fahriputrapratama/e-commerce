@@ -1,0 +1,220 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+// Fetch data pendukung dari API
+const customers = await fetch("http://localhost:3000/users").then(res => res.json());
+const products = await fetch("http://localhost:3000/products").then(res => res.json());
+---
+
+<AdminLayout title="Input Penjualan">
+    <div class="container mx-auto px-4 py-10">
+        <form id="transactionForm" class="space-y-8">
+            <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-xl shadow-gray-200/50">
+                <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                    <span class="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-sm">1</span>
+                    Informasi Transaksi
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-gray-500 uppercase ml-1">Tanggal</label>
+                        <input type="date" name="tanggal" id="tanggal" class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition-all outline-none" required />
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-gray-500 uppercase ml-1">Customer</label>
+                        <select name="customer_id" id="customer_id" class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 transition-all outline-none appearance-none" required>
+                            <option value="">Pilih Customer</option>
+                            {customers.map((c:any) => <option value={c.id}>{c.name}</option>)}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-gray-200/50 overflow-hidden">
+                <div class="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <span class="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-sm">2</span>
+                        Detail Produk
+                    </h3>
+                    <button type="button" id="btnAddRow" class="text-sm font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-4 py-2 rounded-lg transition-colors">
+                        + Tambah Baris
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full" id="productTable">
+                        <thead class="bg-white border-b border-gray-100">
+                            <tr>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest text-left">Produk</th>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-40 text-left">Harga</th>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-24 text-center">Qty</th>
+                                <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest w-40 text-right">Subtotal</th>
+                                <th class="px-6 py-4 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50" id="tableBody">
+                            </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50/50">
+                                <td colspan="3" class="px-8 py-6 text-right font-bold text-gray-500 uppercase tracking-widest text-xs">Total Penjualan</td>
+                                <td class="px-8 py-6 text-right text-2xl font-black text-indigo-600" id="grandTotal">Rp 0</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-4">
+                <a href="/admin/penjualan" class="px-8 py-4 text-gray-400 font-bold hover:text-gray-600 transition-colors">Batal</a>
+                <button type="submit" class="px-12 py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-lg shadow-indigo-200 hover:bg-indigo-700 active:scale-95 transition-all uppercase tracking-widest">
+                    Simpan Transaksi
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script define:vars={{ products }}>
+        const productList = products; // Pass data dari server ke client script
+    </script>
+
+    <script>
+        const tableBody = document.getElementById('tableBody');
+        const btnAddRow = document.getElementById('btnAddRow');
+        const grandTotalEl = document.getElementById('grandTotal');
+        const form = document.getElementById('transactionForm');
+
+        // Fungsi format Rupiah
+        const formatIDR = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(num);
+
+        // Template baris baru
+        function createRow() {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="px-6 py-4">
+                    <select class="product-select w-full p-3 bg-gray-50 rounded-xl border-none focus:ring-2 focus:ring-indigo-500 outline-none text-sm cursor-pointer" required>
+                        <option value="">Pilih Produk...</option>
+                        ${// @ts-ignore
+                        productList.map(p => `<option value="${p.id}" data-price="${p.price}">${p.name}</option>`).join('')}
+                    </select>
+                </td>
+                <td class="px-6 py-4">
+                    <input type="text" readonly class="price-input w-full p-3 bg-gray-100 text-gray-500 rounded-xl border-none text-sm font-bold" placeholder="Rp 0" />
+                </td>
+                <td class="px-6 py-4">
+                    <input type="number" min="1" value="1" class="qty-input w-full p-3 bg-gray-50 rounded-xl border-none focus:ring-2 focus:ring-indigo-500 outline-none text-sm text-center" required />
+                </td>
+                <td class="px-6 py-4 text-right font-bold text-gray-700 subtotal-display">Rp 0</td>
+                <td class="px-6 py-4 text-center">
+                    <button type="button" class="btn-remove text-gray-300 hover:text-red-500 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </td>
+            `;
+            return tr;
+        }
+
+        // Hitung ulang total
+        function calculateTotal() {
+            let total = 0;
+            const rows = tableBody.querySelectorAll('tr');
+            rows.forEach(row => {
+                const select = row.querySelector('.product-select') as HTMLSelectElement;
+                const qtyInput = row.querySelector('.qty-input') as HTMLInputElement;
+                const priceInput = row.querySelector('.price-input') as HTMLInputElement;
+                const subtotalDisplay = row.querySelector('.subtotal-display');
+
+                const price = parseFloat(select.selectedOptions[0]?.dataset.price || '0');
+                const qty = parseInt(qtyInput.value || '0');
+                
+                const subtotal = price * qty;
+                total += subtotal;
+
+                // Update UI per baris
+                priceInput.value = formatIDR(price);
+                subtotalDisplay.textContent = formatIDR(subtotal);
+            });
+            grandTotalEl.textContent = formatIDR(total);
+        }
+
+        // Event Listeners untuk tabel (Delegation)
+        tableBody.addEventListener('change', (e) => {
+            const target = e.target as HTMLElement;
+            if (target.classList.contains('product-select') || target.classList.contains('qty-input')) {
+                calculateTotal();
+            }
+        });
+
+        tableBody.addEventListener('input', (e) => { // Untuk update realtime saat qty diketik
+            const target = e.target as HTMLElement;
+            if (target.classList.contains('qty-input')) {
+                calculateTotal();
+            }
+        });
+
+        tableBody.addEventListener('click', (e) => {
+            const target = e.target as HTMLElement;
+            // Handle tombol hapus
+            if (target.closest('.btn-remove')) {
+                target.closest('tr').remove();
+                calculateTotal();
+            }
+        });
+
+        btnAddRow.addEventListener('click', () => {
+            tableBody.appendChild(createRow());
+        });
+
+        // Submit Form
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Collect Data
+            const formData = new FormData(form as HTMLFormElement);
+            const transactionData = {
+                tanggal: formData.get('tanggal'),
+                customer_id: formData.get('customer_id'),
+                details: []
+            };
+
+            const rows = tableBody.querySelectorAll('tr');
+            if (rows.length === 0) {
+                alert("Harap masukkan minimal satu produk");
+                return;
+            }
+
+            rows.forEach(row => {
+                const select = row.querySelector('.product-select') as HTMLSelectElement;
+                const qtyInput = row.querySelector('.qty-input') as HTMLInputElement;
+                
+                if (select.value) {
+                    transactionData.details.push({
+                        product_id: select.value,
+                        qty: parseInt(qtyInput.value)
+                    });
+                }
+            });
+
+            // Kirim ke API
+            try {
+                const response = await fetch('http://localhost:3000/sales', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(transactionData)
+                });
+
+                if (response.ok) {
+                    alert('Transaksi berhasil disimpan!');
+                    window.location.href = '/admin/penjualan';
+                } else {
+                    alert('Gagal menyimpan transaksi.');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Terjadi kesalahan.');
+            }
+        });
+
+        // Init: Tambah 1 baris kosong
+        tableBody.appendChild(createRow());
+    </script>
+</AdminLayout>

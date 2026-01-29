@@ -1,0 +1,108 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Manajemen Pelanggan">
+  <div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h2 class="text-3xl font-extrabold text-gray-900 tracking-tight">Manajemen Pelanggan</h2>
+        <p class="text-gray-500 mt-1">Daftar lengkap biodata dan kontak pelanggan.</p>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-100 text-[10px] uppercase tracking-widest font-bold text-gray-400">
+              <th class="px-6 py-4">Nama & Gender</th>
+              <th class="px-6 py-4">Kontak & Email</th>
+              <th class="px-4 py-4">Lahir</th>
+              <th class="px-6 py-4">Alamat</th>
+              <th class="px-6 py-4 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="customerTableBody" class="divide-y divide-gray-50">
+            <tr>
+                <td colspan="5" class="px-6 py-12 text-center text-gray-400">
+                    <i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Memuat data...
+                </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script is:inline>
+    // Ambil token dari localStorage
+    const authToken = localStorage.getItem('token');
+    
+    async function initCustomers() {
+        const tbody = document.getElementById('customerTableBody');
+        try {
+            const resp = await fetch('http://localhost:3000/users', {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+
+            if (resp.ok) {
+                const customers = await resp.json();
+                if (customers.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-gray-400">Tidak ada data pelanggan.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = customers.map(cust => `
+                    <tr class="hover:bg-gray-50/50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-gray-800">${cust.name}</span>
+                                <span class="text-[10px] font-bold text-indigo-500 uppercase">${cust.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col text-sm">
+                                <span class="text-gray-700 font-medium">${cust.phone}</span>
+                                <span class="text-gray-400 text-xs">${cust.email}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-4 text-xs text-gray-600">
+                            <p>${cust.pobs || '-'}</p>
+                            <p>${cust.dobs ? new Date(cust.dobs).toLocaleDateString('id-ID') : '-'}</p>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
+                            ${cust.address || '-'}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex justify-center gap-2">
+                                <a href="/admin/customers/edit/${cust.id}" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                                <button onclick="deleteItem('${cust.id}')" class="p-2 text-red-600 hover:bg-red-50 rounded-lg">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-red-500 font-bold">Gagal mengambil data. Pastikan Anda sudah login.</td></tr>';
+            }
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-red-500 font-bold">Koneksi ke server terputus.</td></tr>';
+        }
+    }
+
+    async function deleteItem(id) {
+        if (confirm("Hapus pelanggan ini?")) {
+            const resp = await fetch(`http://localhost:3000/users/${id}`, { 
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (resp.ok) location.reload();
+            else alert("Gagal menghapus.");
+        }
+    }
+
+    initCustomers();
+</script>

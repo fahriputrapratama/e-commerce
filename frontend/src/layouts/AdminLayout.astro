@@ -1,0 +1,121 @@
+---
+import "../styles/global.css"; 
+const { title = "Dashboard" } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>{title} | Harkat Store</title>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+        
+        <script is:inline>
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/admin/login';
+            }
+        </script>
+    </head>
+    <body class="bg-gray-50 text-gray-900 font-sans">
+        
+        <header class="fixed top-0 z-50 w-full bg-white border-b border-gray-200 px-4 py-3 h-16 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+                <button id="menu-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden text-gray-600">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h1 class="text-xl font-black text-amber-800 tracking-tight">HARKAT STORE</h1>
+            </div>
+
+            <div class="flex items-center gap-4 text-sm font-medium">
+                <span id="admin-name" class="hidden sm:inline text-gray-600">Admin</span>
+                <div id="admin-avatar" class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-800 font-bold border border-amber-200">
+                    A
+                </div>
+            </div>
+        </header>
+
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+
+        <aside id="sidebar" class="fixed left-0 top-16 z-40 h-[calc(100vh-4rem)] w-64 border-r border-gray-200 bg-white transition-transform -translate-x-full lg:translate-x-0 flex flex-col">
+            
+            <nav class="flex-1 flex flex-col gap-1 p-4 overflow-y-auto">
+                <a href="/admin/dashboard" class="flex items-center gap-3 hover:bg-amber-50 hover:text-amber-800 text-gray-600 px-4 py-3 rounded-xl transition-all font-medium">
+                    <i class="fa-solid fa-house w-5 text-center"></i> Dashboard
+                </a>
+                <a href="/admin/penjualan" class="flex items-center gap-3 hover:bg-amber-50 hover:text-amber-800 text-gray-600 px-4 py-3 rounded-xl transition-all font-medium">
+                    <i class="fa-solid fa-cart-shopping w-5 text-center"></i> Penjualan
+                </a>
+                <a href="/admin/products" class="flex items-center gap-3 hover:bg-amber-50 hover:text-amber-800 text-gray-600 px-4 py-3 rounded-xl transition-all font-medium">
+                    <i class="fa-solid fa-box-open w-5 text-center"></i> Products
+                </a>
+                <a href="/admin/categories" class="flex items-center gap-3 hover:bg-amber-50 hover:text-amber-800 text-gray-600 px-4 py-3 rounded-xl transition-all font-medium">
+                    <i class="fa-solid fa-list w-5 text-center"></i> Categories
+                </a>
+                <a href="/admin/customers" class="flex items-center gap-3 hover:bg-amber-50 hover:text-amber-800 text-gray-600 px-4 py-3 rounded-xl transition-all font-medium">
+                    <i class="fa-solid fa-users w-5 text-center"></i> Customers
+                </a>
+            </nav>
+
+            <div class="p-4 border-t border-gray-100">
+                <button id="btnLogout" class="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl transition-all font-bold">
+                    <i class="fa-solid fa-right-from-bracket w-5 text-center"></i> Keluar
+                </button>
+            </div>
+
+        </aside>
+
+        <main class="pt-20 lg:ml-64 min-h-screen p-4 md:p-8">
+            <div class="container mx-auto">
+                <slot />
+            </div>
+        </main>
+
+        <footer class="lg:ml-64 bg-white border-t border-gray-200 p-6 mt-auto">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+                <p>&copy; 2026 Harkat Store. All rights reserved.</p>
+            </div>
+        </footer>
+
+        <script is:inline>
+            // --- 1. TAMPILKAN NAMA ADMIN ---
+            const adminStr = localStorage.getItem('admin_user');
+            if (adminStr) {
+                try {
+                    const admin = JSON.parse(adminStr);
+                    const nameEl = document.getElementById('admin-name');
+                    const avatarEl = document.getElementById('admin-avatar');
+
+                    if (nameEl) nameEl.innerText = admin.name; 
+                    if (avatarEl && admin.name) avatarEl.innerText = admin.name.charAt(0).toUpperCase();
+                } catch (e) { console.error("Error parsing admin data"); }
+            }
+
+            // --- 2. LOGIC LOGOUT ---
+            const btnLogout = document.getElementById('btnLogout');
+            if (btnLogout) {
+                btnLogout.addEventListener('click', () => {
+                    if(confirm('Apakah Anda yakin ingin keluar?')) {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('admin_user');
+                        window.location.href = '/admin/login';
+                    }
+                });
+            }
+
+            // --- 3. SIDEBAR TOGGLE ---
+            const btn = document.getElementById('menu-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('-translate-x-full');
+                overlay.classList.toggle('hidden');
+            }
+
+            if(btn) btn.addEventListener('click', toggleSidebar);
+            if(overlay) overlay.addEventListener('click', toggleSidebar);
+        </script>
+    </body>
+</html>

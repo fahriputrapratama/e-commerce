@@ -1,0 +1,141 @@
+---
+import AdminLayout from "../../../../layouts/AdminLayout.astro";
+const { id } = Astro.params;
+---
+
+<AdminLayout title="Edit Customer Details">
+  <div class="container mx-auto px-4 py-10">
+    <div class="flex justify-between items-center mb-8">
+      <div>
+        <h2 class="text-2xl font-bold text-gray-800">Edit Customer Profile</h2>
+        <p class="text-sm text-gray-500">ID Pelanggan: <span class="font-mono text-indigo-600">#{id}</span></p>
+      </div>
+      <a href="/admin/customers" class="text-sm font-medium text-gray-500 hover:text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Kembali
+      </a>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+      <div id="loadingState" class="p-12 text-center text-gray-400">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 text-indigo-500"></i>
+          <p>Mengambil data dari server...</p>
+      </div>
+
+      <form id="editFullCustomerForm" class="hidden p-8 sm:p-10 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Nama Lengkap</label>
+            <input type="text" name="name" id="field_name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all" />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Alamat Email</label>
+            <input type="email" name="email" id="field_email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Nomor Telepon/WA</label>
+            <input type="text" name="phone" id="field_phone" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all" />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Jenis Kelamin</label>
+            <select name="gender" id="field_gender" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all appearance-none cursor-pointer">
+                <option value="L">Laki-laki</option>
+                <option value="P">Perempuan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Tempat Lahir</label>
+            <input type="text" name="pobs" id="field_pobs" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all" />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Tanggal Lahir</label>
+            <input type="date" name="dobs" id="field_dobs" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Alamat Lengkap</label>
+          <textarea name="address" id="field_address" rows="3" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-indigo-50 outline-none transition-all"></textarea>
+        </div>
+
+        <div class="pt-6 flex items-center justify-end gap-4 border-t border-gray-50">
+          <button type="button" onclick="history.back()" class="px-6 py-3 text-sm font-bold text-gray-400 hover:text-gray-600 transition-colors">Batal</button>
+          <button type="submit" class="px-10 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-100 transition-all active:scale-95">
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script is:inline define:vars={{ id }}>
+  const authToken = localStorage.getItem('token');
+  const form = document.getElementById('editFullCustomerForm');
+  const loading = document.getElementById('loadingState');
+
+  async function fetchCustomer() {
+    try {
+      const res = await fetch(`http://localhost:3000/users/${id}`, {
+        headers: { 'Authorization': `Bearer ${authToken}` }
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        // Isi semua field form (Sesuaikan ID element dan property JSON)
+        document.getElementById('field_name').value = data.name || "";
+        document.getElementById('field_email').value = data.email || "";
+        document.getElementById('field_phone').value = data.phone || "";
+        document.getElementById('field_gender').value = data.gender || "L";
+        document.getElementById('field_pobs').value = data.pobs || "";
+        document.getElementById('field_address').value = data.address || "";
+        
+        // Format tanggal untuk input type="date" (YYYY-MM-DD)
+        if (data.dobs) {
+            document.getElementById('field_dobs').value = new Date(data.dobs).toISOString().split('T')[0];
+        }
+
+        loading.classList.add('hidden');
+        form.classList.remove('hidden');
+      } else {
+        throw new Error(data.message);
+      }
+    } catch (err) {
+      loading.innerHTML = `<p class="text-red-500 font-bold">Error: ${err.message || 'Gagal memuat data'}</p>`;
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const body = Object.fromEntries(formData);
+
+    try {
+      const res = await fetch(`http://localhost:3000/users/${id}`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}` 
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (res.ok) {
+        alert("Data pelanggan berhasil diperbarui!");
+        window.location.href = '/admin/customers';
+      } else {
+        const errData = await res.json();
+        alert("Gagal: " + errData.message);
+      }
+    } catch (error) {
+      alert("Terjadi kesalahan koneksi ke server.");
+    }
+  });
+
+  fetchCustomer();
+</script>

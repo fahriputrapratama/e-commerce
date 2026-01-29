@@ -1,0 +1,170 @@
+---
+import WebLayout from "../../layouts/WebLayout.astro";
+
+export async function getStaticPaths() {
+  const resp = await fetch("http://localhost:3000/products");
+  const products = await resp.json();
+  
+  return products.map((product) => ({
+    params: { id: product.id.toString() },
+  }));
+}
+
+const { id } = Astro.params;
+
+// Fetch data produk spesifik
+let product = {};
+try {
+  const resp = await fetch(`http://localhost:3000/products/${id}`);
+  if (resp.ok) {
+     product = await resp.json();
+  }
+} catch (error) {
+  console.error("Gagal ambil produk:", error);
+}
+
+// Helper Format Rupiah
+const formatRupiah = (angka) => {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  }).format(angka);
+};
+---
+
+<WebLayout title={product.name || "Detail Produk"}>
+  <div class="bg-white">
+    <div class="container mx-auto px-4 py-12 md:py-20">
+      
+      <nav class="flex mb-8 text-sm font-medium text-gray-400" aria-label="Breadcrumb">
+        <a href="/" class="hover:text-green-600 transition-colors">Home</a>
+        <span class="mx-2">/</span>
+        <a href="#" class="hover:text-green-600 transition-colors">Products</a>
+        <span class="mx-2">/</span>
+        <span class="text-gray-900 truncate max-w-[200px]">{product.name}</span>
+      </nav>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 xl:gap-20 items-start">
+        <div class="space-y-4">
+          <div class="aspect-square bg-gray-50 rounded-3xl overflow-hidden border border-gray-100 flex items-center justify-center group relative">
+            <img 
+              src={product.image ? product.image : `https://picsum.photos/seed/${product.id}/600/600`} 
+              alt={product.name} 
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute top-4 left-4 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+              Hot Item
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+               <div class="aspect-square bg-gray-50 rounded-xl border border-gray-100 cursor-pointer hover:border-green-500 transition-all overflow-hidden">
+                  <img 
+                    src={`https://picsum.photos/seed/${product.id + i}/200/200`} 
+                    class="w-full h-full object-cover opacity-70 hover:opacity-100 transition-opacity"
+                  />
+               </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="flex flex-col">
+          <div class="border-b border-gray-100 pb-8 mb-8">
+            <span class="inline-block px-3 py-1 bg-green-50 text-green-600 text-xs font-bold uppercase tracking-widest rounded-full mb-4">
+              {product.category_id ? `Category ${product.category_id}` : "Umum"}
+            </span>
+            <h1 class="text-3xl md:text-5xl font-black text-gray-900 leading-tight mb-4">
+              {product.name}
+            </h1>
+            <p class="text-3xl font-bold text-green-600">
+              {product.price ? formatRupiah(product.price) : "Rp 0"}
+            </p>
+          </div>
+
+          <div class="mb-10 text-gray-600 leading-relaxed space-y-4">
+            <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider">Description</h3>
+            <p>
+              {product.description || "Belum ada deskripsi untuk produk ini. Produk berkualitas tinggi yang kami pilih khusus untuk menjaga kesegaran dan kepuasan Anda."}
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-4 mt-auto">
+            <button 
+              id="add-to-cart-detail"
+              data-product-id={product.id}
+              class="flex-1 bg-green-600 hover:bg-green-700 text-white font-black py-5 rounded-2xl shadow-xl shadow-green-100 transition-all active:scale-95 flex items-center justify-center gap-3"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              Add to Cart
+            </button>
+          </div>
+
+          <div class="mt-12 grid grid-cols-2 gap-6 border-t border-gray-100 pt-10">
+            <div class="flex items-center gap-3 text-sm text-gray-500">
+              <div class="w-10 h-10 bg-green-50 rounded-full flex items-center justify-center text-green-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+              </div>
+              Kualitas Terjamin
+            </div>
+            <div class="flex items-center gap-3 text-sm text-gray-500">
+              <div class="w-10 h-10 bg-green-50 rounded-full flex items-center justify-center text-green-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" /></svg>
+              </div>
+              Pengiriman Cepat
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</WebLayout>
+
+<script is:inline>
+  // Menggunakan is:inline agar script dieksekusi tepat di browser
+  const btnDetail = document.getElementById('add-to-cart-detail');
+
+  if (btnDetail) {
+    btnDetail.addEventListener('click', async () => {
+      // 1. Ambil Token dari localStorage
+      const token = localStorage.getItem('token');
+      if (!token) {
+        alert("Silakan login terlebih dahulu!");
+        window.location.href = '/login';
+        return;
+      }
+
+      // 2. Ambil ID produk dari atribut data
+      const productId = btnDetail.getAttribute('data-product-id');
+
+      // 3. Kirim ke Database via API (Sama seperti di Index)
+      try {
+        const response = await fetch('http://localhost:3000/cart', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: 1
+            })
+        });
+
+        if (response.ok) {
+            alert("Berhasil masuk keranjang database!");
+        } else {
+            const errorData = await response.json();
+            alert("Gagal: " + (errorData.message || "Terjadi kesalahan"));
+        }
+
+      } catch (error) {
+        console.error("Connection Error:", error);
+        alert("Terjadi kesalahan koneksi.");
+      }
+    });
+  }
+</script>

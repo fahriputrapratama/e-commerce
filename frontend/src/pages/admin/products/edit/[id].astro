@@ -1,0 +1,173 @@
+---
+import AdminLayout from "../../../../layouts/AdminLayout.astro";
+
+// 1. Ambil ID dari URL dan fetch data produk & kategori
+const { id } = Astro.params;
+
+const [prodResp, catResp] = await Promise.all([
+    fetch(`http://localhost:3000/products/${id}`),
+    fetch("http://localhost:3000/categories")
+]);
+
+const product = await prodResp.json();
+const categories = await catResp.json();
+
+// 2. Proses Update data (Server-side)
+if (Astro.request.method === "POST") {
+    try {
+        const data = await Astro.request.formData();
+        const body = Object.fromEntries(data);
+        
+        const payload = {
+            ...body,
+            price: Number(body.price),
+            stock: Number(body.stock), // KONVERSI STOK KE ANGKA
+            category_id: body.category_id, // Tetap gunakan ID kategori dari dropdown
+            image: body.image // AMBIL DARI INPUT name="image"
+        };
+
+        await fetch(`http://localhost:3000/products/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        return Astro.redirect('/admin/products');
+    } catch (error) {
+        console.error("Error updating product:", error);
+    }
+}
+---
+
+<AdminLayout title={`Edit Product: ${product.name}`}>
+    <div class="container mx-auto px-4 py-12">
+        
+        <div class="flex items-center gap-4 mb-8">
+            <a href="/admin/products" class="p-2 bg-white border border-gray-200 rounded-xl text-gray-400 hover:text-amber-600 transition-all shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+            </a>
+            <div>
+                <h2 class="text-3xl font-extrabold text-gray-900 tracking-tight">Edit Product</h2>
+                <p class="text-sm text-gray-500">Memperbarui informasi untuk <span class="font-bold text-amber-600">{product.name}</span></p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100 overflow-hidden">
+            <div class="h-2 bg-amber-500"></div> 
+            <form method="POST" class="p-8 sm:p-10 space-y-6">
+                
+                <div class="space-y-2">
+                    <label for="name" class="block text-sm font-bold text-gray-700 ml-1 uppercase tracking-wider">
+                        Product Name
+                    </label>
+                    <input 
+                        type="text" 
+                        name="name" 
+                        id="name"
+                        value={product.name}
+                        required
+                        class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-100 outline-none transition-all font-medium"
+                    />
+                </div>
+
+                <div class="space-y-2">
+                    <label for="image" class="block text-sm font-bold text-gray-700 ml-1 uppercase tracking-wider">
+                        Product Image URL
+                    </label>
+                    <input 
+                        type="url" 
+                        name="image" 
+                        id="image"
+                        value={product.image}
+                        placeholder="https://example.com/image.jpg" 
+                        class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-100 outline-none transition-all font-medium"
+                    />
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="space-y-2">
+                        <label for="category_id" class="block text-sm font-bold text-gray-700 ml-1 uppercase tracking-wider">
+                            Category
+                        </label>
+                        <select 
+                            name="category_id" 
+                            id="category_id"
+                            required
+                            class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-100 outline-none transition-all font-medium appearance-none"
+                        >
+                            {categories.map((cat: any) => (
+                                <option value={cat.id} selected={cat.id === product.category_id}>
+                                    {cat.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="price" class="block text-sm font-bold text-gray-700 ml-1 uppercase tracking-wider">
+                            Price (IDR)
+                        </label>
+                        <input 
+                            type="number" 
+                            name="price" 
+                            id="price"
+                            value={product.price}
+                            required
+                            class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-100 outline-none transition-all font-medium"
+                        />
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="stock" class="block text-sm font-bold text-gray-700 ml-1 uppercase tracking-wider">
+                            Current Stock
+                        </label>
+                        <input 
+                            type="number" 
+                            name="stock" 
+                            id="stock"
+                            value={product.stock}
+                            required
+                            min="0"
+                            class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-100 outline-none transition-all font-medium"
+                        />
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="description" class="block text-sm font-bold text-gray-700 ml-1 uppercase tracking-wider">
+                        Description
+                    </label>
+                    <textarea 
+                        name="description" 
+                        id="description"
+                        rows="3"
+                        class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-100 outline-none transition-all font-medium"
+                    >{product.description}</textarea>
+                </div>
+
+                <hr class="border-gray-100 my-4" />
+
+                <div class="flex items-center justify-end gap-4 pt-2">
+                    <button 
+                        type="button" 
+                        onclick="history.back()"
+                        class="px-6 py-4 text-sm font-bold text-gray-500 hover:text-gray-700 transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="flex-1 sm:flex-none px-10 py-4 bg-blue-600 text-white rounded-2xl hover:bg-blue-700 font-bold shadow-lg shadow-blue-200 hover:shadow-blue-300 transition-all active:scale-95 flex items-center justify-center gap-2"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Update Product
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</AdminLayout>

@@ -1,0 +1,172 @@
+---
+import WebLayout from "../../layouts/WebLayout.astro";
+
+// Kita ambil ID dari URL params (Client side fetching dilakukan di script)
+const { id } = Astro.params;
+---
+
+<WebLayout title="Detail Pesanan">
+  <div class="bg-gray-100 min-h-screen pb-24">
+    
+    <div class="bg-white shadow-sm sticky top-0 z-20">
+      <div class="container mx-auto max-w-2xl px-4 h-16 flex items-center gap-4">
+        <a href="/orders" class="text-gray-500 hover:text-green-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        </a>
+        <h1 class="text-lg font-bold text-gray-800">Rincian Pesanan</h1>
+      </div>
+    </div>
+
+    <div id="content-loading" class="text-center py-10 text-gray-400">Memuat detail...</div>
+    
+    <div id="content-data" class="container mx-auto max-w-2xl px-4 py-6 space-y-4 hidden">
+        
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex justify-between items-center mb-2">
+                <p class="text-sm text-gray-500">No. Resi</p>
+                <p id="detail-receipt" class="text-sm font-mono font-bold text-gray-800">-</p>
+            </div>
+            <div class="flex justify-between items-center mb-4">
+                <p class="text-sm text-gray-500">Tanggal</p>
+                <p id="detail-date" class="text-sm text-gray-800">-</p>
+            </div>
+            <div class="border-t border-gray-100 pt-3 flex justify-between items-center">
+                <span class="text-sm font-bold text-gray-700">Status</span>
+                <span id="detail-status" class="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+                    Checking...
+                </span>
+            </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="font-bold text-gray-800 mb-4 text-sm">Rincian Produk</h3>
+            <div id="items-container" class="space-y-4">
+                </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="font-bold text-gray-800 mb-3 text-sm">Rincian Pembayaran</h3>
+            
+            <div class="flex justify-between text-sm text-gray-500 mb-2">
+                <span>Metode Pembayaran</span>
+                <span id="detail-method" class="font-bold text-gray-800">-</span>
+            </div>
+            <div class="flex justify-between text-sm text-gray-500 mb-2">
+                <span>Total Harga Barang</span>
+                <span id="detail-subtotal">-</span>
+            </div>
+            <div class="flex justify-between text-sm text-gray-500 mb-2">
+                <span>Ongkos Kirim</span>
+                <span>Rp 0</span>
+            </div>
+            <div class="flex justify-between text-sm text-gray-500 mb-2">
+                <span>Biaya Layanan</span>
+                <span>Rp 1.000</span>
+            </div>
+            <div class="border-t border-gray-100 mt-2 pt-2 flex justify-between items-center">
+                <span class="font-bold text-gray-800">Total Belanja</span>
+                <span id="detail-total" class="font-black text-green-600 text-lg">-</span>
+            </div>
+        </div>
+
+    </div>
+
+  </div>
+</WebLayout>
+
+<script is:inline define:vars={{ orderId: id }}>
+    // Helper
+    const formatRupiah = (angka) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(angka);
+    
+    const STATUS_COLORS = {
+        'Belum Bayar': 'bg-yellow-100 text-yellow-700',
+        'Pesanan Dibuat': 'bg-green-100 text-green-700',
+        'Disetujui': 'bg-blue-100 text-blue-700',
+        'Sedang Dikemas': 'bg-indigo-100 text-indigo-700',
+        'Dikirim': 'bg-purple-100 text-purple-700',
+        'Selesai': 'bg-gray-100 text-gray-700',
+        'Dibatalkan': 'bg-red-100 text-red-700',
+        'Pengembalian': 'bg-red-100 text-red-700',
+    };
+
+    const PAYMENT_METHODS = {
+        '1': 'Tunai (COD)',
+        '2': 'Transfer Bank',
+        '3': 'QRIS'
+    };
+
+    async function initDetail() {
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login'; return; }
+
+        try {
+            // Fetch ke Backend /orders/:id
+            const resp = await fetch(`http://localhost:3000/orders/${orderId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!resp.ok) {
+                document.getElementById('content-loading').innerText = "Pesanan tidak ditemukan.";
+                return;
+            }
+
+            const data = await resp.json();
+            renderData(data);
+
+        } catch (error) {
+            console.error(error);
+            document.getElementById('content-loading').innerText = "Gagal memuat data.";
+        }
+    }
+
+    function renderData({ header, items }) {
+        // 1. Header Info
+        document.getElementById('detail-receipt').innerText = header.RECEIPT_NUMBER;
+        
+        const date = new Date(header.ORDER_DATE).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute:'2-digit'});
+        document.getElementById('detail-date').innerText = date;
+
+        const statusClass = STATUS_COLORS[header.STATUS] || 'bg-gray-100 text-gray-600';
+        const statusEl = document.getElementById('detail-status');
+        statusEl.innerText = header.STATUS;
+        statusEl.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${statusClass}`;
+
+        // 2. Items
+        const itemContainer = document.getElementById('items-container');
+        let itemHtml = '';
+        let subtotal = 0;
+
+        items.forEach(item => {
+            const imgSrc = item.IMAGE || `https://picsum.photos/seed/${header.ORDER_ID}/200`;
+            const itemTotal = item.PRICE * item.QTY;
+            subtotal += itemTotal;
+
+            itemHtml += `
+                <div class="flex gap-4">
+                    <div class="w-16 h-16 bg-gray-50 rounded-lg overflow-hidden shrink-0 border border-gray-100">
+                        <img src="${imgSrc}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-sm font-bold text-gray-800 line-clamp-2">${item.PRODUCT_NAME}</h4>
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-xs text-gray-500">${item.QTY} x ${formatRupiah(item.PRICE)}</span>
+                            <span class="text-sm font-bold text-gray-900">${formatRupiah(itemTotal)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        itemContainer.innerHTML = itemHtml;
+
+        // 3. Payment
+        document.getElementById('detail-method').innerText = PAYMENT_METHODS[header.METHOD_ID] || 'Lainnya';
+        document.getElementById('detail-subtotal').innerText = formatRupiah(subtotal);
+        document.getElementById('detail-total').innerText = formatRupiah(header.TOTAL);
+
+        // Show Content
+        document.getElementById('content-loading').classList.add('hidden');
+        document.getElementById('content-data').classList.remove('hidden');
+    }
+
+    initDetail();
+</script>
